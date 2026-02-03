@@ -62,13 +62,16 @@ const HistorialPuntosScreen = ({ navigation }) => {
 
   const cargarPuntos = async (tituloMineroId) => {
     try {
-      const response = await actividadService.getPuntos(tituloMineroId);
-      if (response.success) {
-        setPuntos(response.data);
-      }
-    } catch (error) {
-      console.error('Error cargando puntos:', error);
-    }
+    const resp = await actividadService.getPuntos(tituloMineroId);
+
+    const payload = resp?.data ?? resp;
+
+    const lista = Array.isArray(payload?.puntos) ? payload.puntos : [];
+    setPuntos(lista);
+  } catch (e) {
+  console.log('❌ Error cargando historial:', e?.message || e);
+  setPuntos([]);
+}
   };
 
   const onRefresh = async () => {
@@ -82,23 +85,49 @@ const HistorialPuntosScreen = ({ navigation }) => {
     setRefreshing(false);
   };
 
-  const renderPunto = ({ item }) => (
+  const renderPunto = ({ item }) => {
+  // ✅ 1) Tomar la fecha del campo correcto (soporta varias opciones)
+  const rawFecha =
+    item.fechaRegistro ??
+    item.createdAt ??
+    item.fecha ??
+    item.updatedAt ??
+    null;
+
+  // ✅ 2) Formatear sin romper si viene mal
+  let fechaTexto = '—';
+  if (rawFecha) {
+    const d = new Date(rawFecha);
+    if (!Number.isNaN(d.getTime())) {
+      fechaTexto = d.toLocaleString('es-CO', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+  }
+
+  // ✅ 3) Volumen: en tu backend a veces viene como volumenM3
+  const volumen = item.volumenM3 ?? item.volumen_m3 ?? null;
+
+  // ✅ 4) Color / label seguros
+  const color = CATEGORIA_COLORS[item.categoria] ?? '#7f8c8d';
+
+  return (
     <View style={styles.puntoCard}>
-      <View
-        style={[
-          styles.categoriaIndicator,
-          { backgroundColor: CATEGORIA_COLORS[item.categoria] },
-        ]}
-      />
+      <View style={[styles.categoriaIndicator, { backgroundColor: color }]} />
+
       <View style={styles.puntoContent}>
         <Text style={styles.categoriaLabel}>
-          {CATEGORIA_LABELS[item.categoria]}
+          {CATEGORIA_LABELS[item.categoria] ?? '📍 Sin categoría'}
         </Text>
-        
+
         {item.descripcion && (
           <Text style={styles.descripcion}>{item.descripcion}</Text>
         )}
-        
+
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>📍 Ubicación:</Text>
           <Text style={styles.infoValue}>
@@ -113,19 +142,20 @@ const HistorialPuntosScreen = ({ navigation }) => {
           </View>
         )}
 
-        {item.volumen_m3 && (
+        {volumen !== null && volumen !== undefined && volumen !== '' && (
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>📊 Volumen:</Text>
-            <Text style={styles.infoValue}>{item.volumen_m3} m³</Text>
+            <Text style={styles.infoValue}>{volumen} m³</Text>
           </View>
         )}
 
-        <Text style={styles.fecha}>
-          🕐 {new Date(item.fecha).toLocaleString('es-ES')}
-        </Text>
+        {/* ✅ Aquí ya funciona siempre */}
+        <Text style={styles.fecha}>🕒 {fechaTexto}</Text>
       </View>
     </View>
   );
+};
+
 
   if (loading) {
     return (
@@ -148,7 +178,7 @@ const HistorialPuntosScreen = ({ navigation }) => {
       {/* Título de página */}
       <View style={styles.pageHeader}>
         <Text style={styles.pageTitle}>📋 Historial de Puntos</Text>
-        <Text style={styles.pageSubtitle}>Total: {puntos.length} puntos registrados</Text>
+        <Text>{puntos?.length ?? 0}</Text>
       </View>
 
       <FlatList

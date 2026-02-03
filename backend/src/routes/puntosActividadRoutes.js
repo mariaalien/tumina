@@ -161,68 +161,40 @@ router.get('/puntos/:tituloMineroId', authMiddleware, async (req, res) => {
 // 3. OBTENER ESTADÍSTICAS DE ACTIVIDAD
 // GET /api/actividad/puntos/:tituloMineroId/estadisticas
 // =============================================================================
-router.get('/puntos/:tituloMineroId/estadisticas', authMiddleware, async (req, res) => {
+router.get('/estadisticas/:tituloMineroId', async (req, res) => {
   try {
     const { tituloMineroId } = req.params;
 
-    console.log('📊 Obteniendo estadísticas para título:', tituloMineroId);
-
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-
-    const [totalPuntos, puntosHoy, porCategoria, volumenTotal] = await Promise.all([
-      // Total de puntos
-      prisma.puntoActividad.count({
-        where: { tituloMineroId }
-      }),
-
-      // Puntos de hoy
-      prisma.puntoActividad.count({
-        where: {
-          tituloMineroId,
-          fechaRegistro: { gte: hoy }
-        }
-      }),
-
-      // Puntos por categoría
-      prisma.puntoActividad.groupBy({
-        by: ['categoria'],
-        where: { tituloMineroId },
-        _count: { id: true }
-      }),
-
-      // Volumen total
-      prisma.puntoActividad.aggregate({
-        where: {
-          tituloMineroId,
-          volumenM3: { not: null }
-        },
-        _sum: { volumenM3: true }
-      })
-    ]);
-
-    const estadisticas = {
-      totalPuntos,
-      puntosHoy,
-      porCategoria: porCategoria.reduce((acc, item) => {
-        acc[item.categoria] = item._count.id;
-        return acc;
-      }, {}),
-      volumenTotal: volumenTotal._sum.volumenM3 || 0
-    };
-
-    console.log('✅ Estadísticas:', estadisticas);
-
-    res.json({
-      success: true,
-      estadisticas
+    const puntos = await prisma.puntoActividad.findMany({
+      where: { tituloMineroId },
+      select: {
+        categoria: true,
+        volumenM3: true,
+      }
     });
 
+    const stats = {
+      total: puntos.length,
+      porCategoria: {
+        extraccion: { cantidad: 0, volumen: 0 },
+        acopio: { cantidad: 0, volumen: 0 },
+        procesamiento: { cantidad: 0, volumen: 0 },
+        inspeccion: { cantidad: 0, volumen: 0 },
+      }
+    };
+
+    puntos.forEach(p => {
+      if (stats.porCategoria[p.categoria]) {
+        stats.porCategoria[p.categoria].cantidad += 1;
+        stats.porCategoria[p.categoria].volumen += Number(p.volumenM3 || 0);
+      }
+    });
+
+    res.json({ success: true, estadisticas: stats });
   } catch (error) {
-    console.error('❌ Error obteniendo estadísticas:', error);
     res.status(500).json({
       success: false,
-      message: 'Error al obtener estadísticas',
+      message: 'Error calculando estadísticas',
       error: error.message
     });
   }

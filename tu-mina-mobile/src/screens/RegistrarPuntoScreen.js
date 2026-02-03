@@ -170,14 +170,15 @@ const RegistrarPuntoScreen = ({ navigation }) => {
               <MapView
                 style={styles.map}
                 provider={PROVIDER_GOOGLE}
+                mapType="satellite" // ✅ satelital con etiquetas/calles
                 initialRegion={{
                   latitude: location.latitude,
                   longitude: location.longitude,
                   latitudeDelta: 0.005,
                   longitudeDelta: 0.005,
                 }}
-                showsUserLocation={true}
-                showsMyLocationButton={true}
+                showsUserLocation
+                showsMyLocationButton
               >
                 <Marker
                   coordinate={{
@@ -188,7 +189,7 @@ const RegistrarPuntoScreen = ({ navigation }) => {
                   description="Aquí se registrará el punto"
                   pinColor={COLORS.primary}
                 />
-              </MapView>
+              </MapView>         
             </View>
           )}
           

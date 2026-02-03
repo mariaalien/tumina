@@ -3,32 +3,33 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL, ENDPOINTS, STORAGE_KEYS } from '../utils/constants';
 
-// Configurar axios
+// ===============================
+// AXIOS INSTANCE
+// ===============================
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
 console.log('🔵 API_BASE_URL configurada:', API_BASE_URL);
 
-// Interceptor para agregar token
+// ===============================
+// REQUEST INTERCEPTOR (TOKEN)
+// ===============================
 api.interceptors.request.use(
   async (config) => {
     const token = await AsyncStorage.getItem(STORAGE_KEYS.TOKEN);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Interceptor para manejar respuestas
+// ===============================
+// RESPONSE INTERCEPTOR
+// ✅ Devuelve DIRECTAMENTE el JSON (response.data)
+// ===============================
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
@@ -37,57 +38,47 @@ api.interceptors.response.use(
   }
 );
 
-// ==========================================
+// ===============================
 // AUTH SERVICE
-// ==========================================
-
+// ===============================
 export const authService = {
   login: async (email, password) => {
-  try {
-    console.log('🔵 Login request a:', `${API_BASE_URL}${ENDPOINTS.LOGIN}`);
-    console.log('📧 Email:', email);
-    
-    const response = await api.post(ENDPOINTS.LOGIN, { 
-      email, 
-      password 
-    });
-    
-    console.log('🔵 Login response:', JSON.stringify(response, null, 2));
+    try {
+      console.log('🔵 Login request a:', `${API_BASE_URL}${ENDPOINTS.LOGIN}`);
+      console.log('📧 Email:', email);
 
-    if (response && response.success) {
-      console.log('💾 Guardando datos en AsyncStorage...');
-      
-      // ⚠️ CORRECCIÓN: response.token NO response.data.token
-      const token = response.token;
-      await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, token);
-      console.log('✅ Token guardado:', token.substring(0, 30) + '...');
-      
-      // ⚠️ CORRECCIÓN: response.usuario NO response.data.usuario
-      const usuario = response.usuario;
-      const userDataString = JSON.stringify(usuario);
-      await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, userDataString);
-      console.log('✅ Usuario guardado:', userDataString);
-      
-      // VERIFICAR que se guardó
-      const verificar = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
-      console.log('🔍 Verificación - userData guardado:', verificar);
-      
+      // OJO: por el interceptor, response YA es el JSON del backend
+      const response = await api.post(ENDPOINTS.LOGIN, { email, password });
+
+      console.log('🔵 Login response:', JSON.stringify(response, null, 2));
+
+      if (response?.success) {
+        console.log('💾 Guardando datos en AsyncStorage...');
+
+        // Backend: { success, token, usuario }
+        const token = response.token;
+        const usuario = response.usuario;
+
+        if (token) {
+          await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, token);
+          console.log('✅ Token guardado:', token.substring(0, 30) + '...');
+        }
+
+        if (usuario) {
+          await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, JSON.stringify(usuario));
+          console.log('✅ Usuario guardado');
+        }
+      }
+
       return response;
-    } else {
-      console.log('❌ Response sin success:', response);
+    } catch (error) {
+      console.error('❌ Error en login:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || error.message || 'Error de conexión',
+      };
     }
-
-    return response;
-  } catch (error) {
-    console.error('❌ Error en login:', error);
-    console.error('❌ Error response:', error.response?.data);
-    
-    return {
-      success: false,
-      message: error.response?.data?.message || error.message || 'Error de conexión'
-    };
-  }
-},
+  },
 
   logout: async () => {
     try {
@@ -101,11 +92,8 @@ export const authService = {
 
   getCurrentUser: async () => {
     try {
-      const userDataString = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
-      if (userDataString) {
-        return JSON.parse(userDataString);
-      }
-      return null;
+      const raw = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
+      return raw ? JSON.parse(raw) : null;
     } catch (error) {
       console.error('Error obteniendo usuario:', error);
       return null;
@@ -113,26 +101,18 @@ export const authService = {
   },
 };
 
-logout: async () => {
-  try {
-    await AsyncStorage.removeItem(STORAGE_KEYS.TOKEN);
-    await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA);
-    console.log('✅ Sesión cerrada');
-  } catch (error) {
-    console.error('Error en logout:', error);
-  }
-};
-
-
-// ==========================================
-// ANDROID SERVICE
-// ==========================================
+// ===============================
+// ANDROID SERVICE (CICLOS / ETC)
+// ===============================
 export const androidService = {
   getPuntosReferencia: async (tituloMineroId) => {
     try {
-      console.log('📍 Petición a:', `${API_BASE_URL}${ENDPOINTS.PUNTOS_REFERENCIA(tituloMineroId)}`);
-      const response = await api.get(ENDPOINTS.PUNTOS_REFERENCIA(tituloMineroId));
+      const url = ENDPOINTS.PUNTOS_REFERENCIA(tituloMineroId);
+      console.log('📍 Petición a:', `${API_BASE_URL}${url}`);
+
+      const response = await api.get(url); // ← JSON directo
       console.log('✅ Respuesta puntos:', response);
+
       return response;
     } catch (error) {
       console.error('❌ Error obteniendo puntos:', error);
@@ -182,15 +162,19 @@ export const androidService = {
     }
   },
 
-   getEstadisticas: async (usuarioId, tituloMineroId) => {
+  // Estadísticas de ciclos (no confundir con actividad/estadisticas)
+  getEstadisticas: async (usuarioId, tituloMineroId) => {
     try {
-      console.log('📊 Obteniendo estadísticas:', { usuarioId, tituloMineroId });
+      console.log('📊 Obteniendo estadísticas (ciclos):', { usuarioId, tituloMineroId });
+
       const response = await api.get(ENDPOINTS.ESTADISTICAS(usuarioId, tituloMineroId));
-      console.log('📊 Respuesta estadísticas:', response);
+      console.log('📊 Respuesta estadísticas (ciclos):', response);
+
       return response;
     } catch (error) {
-      console.error('❌ Error obteniendo estadísticas:', error);
-      // Retornar objeto por defecto en caso de error
+      console.error('❌ Error obteniendo estadísticas (ciclos):', error);
+
+      // Fallback
       return {
         success: false,
         data: {
@@ -203,11 +187,14 @@ export const androidService = {
   },
 };
 
+// ===============================
+// ACTIVIDAD SERVICE (PUNTOS)
+// ===============================
 export const actividadService = {
   registrarPunto: async (punto) => {
     try {
       console.log('📍 Registrando punto:', punto);
-      const response = await api.post('/actividad/punto', punto);
+      const response = await api.post('/actividad/punto', punto); // JSON directo
       return response;
     } catch (error) {
       console.error('Error registrando punto:', error);
@@ -218,8 +205,9 @@ export const actividadService = {
   getPuntos: async (tituloMineroId, filtros = {}) => {
     try {
       const params = new URLSearchParams(filtros).toString();
-      const url = `/actividad/puntos/${tituloMineroId}${params ? '?' + params : ''}`;
-      const response = await api.get(url);
+      const url = `/actividad/puntos/${tituloMineroId}${params ? `?${params}` : ''}`;
+
+      const response = await api.get(url); // JSON directo
       return response;
     } catch (error) {
       console.error('Error obteniendo puntos:', error);
@@ -227,15 +215,16 @@ export const actividadService = {
     }
   },
 
+  // ✅ Esto debe devolver: { success, estadisticas } (según tu backend)
   getEstadisticas: async (tituloMineroId) => {
     try {
-      const response = await api.get(`/actividad/puntos/${tituloMineroId}/estadisticas`);
+      const response = await api.get(`/actividad/estadisticas/${tituloMineroId}`); // JSON directo
       return response;
     } catch (error) {
-      console.error('Error obteniendo estadísticas:', error);
+      console.error('Error obteniendo estadísticas de actividad:', error);
       throw error;
     }
-  }
+  },
 };
 
 export default api;
