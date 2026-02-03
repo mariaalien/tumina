@@ -13,7 +13,7 @@ dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 // ============================================
 // MIDDLEWARE (SOLO UNA VEZ)
@@ -21,12 +21,48 @@ const PORT = process.env.PORT || 5000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// ============================================
+// CONFIGURACIÓN DE CORS (Desarrollo y Producción)
+// ============================================
+
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://192.168.0.5:3000',      // Frontend web desde otra computadora
+  'http://192.168.0.5:8081',      // Expo Dev Server
+  'http://192.168.0.5:19000',     // Expo Metro Bundler
+  'http://192.168.0.5:19006',     // Expo Web
+  'exp://192.168.0.5:8081',       // Expo protocolo
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://10.0.2.2:3000'],
+  origin: function (origin, callback) {
+    // Permitir sin origin (apps móviles, Postman)
+    if (!origin) return callback(null, true);
+    
+    // Permitir cualquier origin que empiece con exp:// (Expo)
+    if (origin.startsWith('exp://')) return callback(null, true);
+    
+    // Verificar lista de permitidos
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      console.log('❌ Origen bloqueado por CORS:', origin);
+      callback(new Error('No permitido por CORS'));
+    }
+  },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+  exposedHeaders: ['Content-Length', 'X-Request-Id'],
+  maxAge: 86400
 }));
+
+// Middleware adicional para OPTIONS
+app.options('*', cors());
 
 // ============================================
 // IMPORTAR Y REGISTRAR RUTAS

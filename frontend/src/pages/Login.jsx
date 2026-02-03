@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authService } from '../services/api';
+import axios from 'axios';
 import './Login.css';
+import { API_ENDPOINTS } from '../config/api';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -21,29 +22,39 @@ const Login = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError('');
+    e.preventDefault();
+    setLoading(true);
+    setError('');
 
-  try {
-    const response = await authService.login(formData);
-    
-    if (response.data.success) {
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('usuario', JSON.stringify(response.data.usuario));
-      navigate('/home');
-    } else {
-      setError(response.data.message || 'Error al iniciar sesión');
+    try {
+      console.log('🔄 Intentando login con:', API_ENDPOINTS.LOGIN);
+      console.log('📧 Email:', formData.email);
+      
+      const response = await axios.post(API_ENDPOINTS.LOGIN, {
+        email: formData.email,
+        password: formData.password
+      });
+      
+      console.log('✅ Respuesta:', response.data);
+      
+      if (response.data.success) {
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('usuario', JSON.stringify(response.data.usuario));
+        navigate('/home');
+      } else {
+        setError(response.data.message || 'Error al iniciar sesión');
+      }
+    } catch (err) {
+      console.error('❌ Error completo:', err);
+      console.error('❌ Error response:', err.response);
+      setError(
+        err.response?.data?.message || 
+        'Error al iniciar sesión. Verifica tus credenciales.'
+      );
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setError(
-      err.response?.data?.message || 
-      'Error al iniciar sesión. Verifica tus credenciales.'
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <div className="login-container">
@@ -59,8 +70,13 @@ const Login = () => {
         <div className="login-card">
           <div className="login-header">
             <div className="login-logo">
-              <img src="/logo.png" alt="Logo TU MINA"l width="100" height="100"
-              style={{ borderRadius: '16px', objectFit: 'contain' }} />
+              <img 
+                src="/logo.png" 
+                alt="Logo TU MINA" 
+                width="100" 
+                height="100"
+                style={{ borderRadius: '16px', objectFit: 'contain' }} 
+              />
             </div>
             <h1>Sistema TU MINA</h1>
             <p>Agencia Nacional de Minería</p>

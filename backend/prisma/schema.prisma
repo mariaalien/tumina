@@ -30,6 +30,7 @@ model TituloMinero {
   usuarios                Usuario[]
   puntosReferencia  PuntoReferencia[]
   registrosCiclos   RegistroCicloProduccion[]
+  puntosActividad         PuntoActividad[]
 
   @@map("titulos_mineros")
 }
@@ -55,6 +56,7 @@ model Usuario {
   friRegalias             FRIRegalias[]
   tituloMinero            TituloMinero?             @relation(fields: [tituloMineroId], references: [id])
   registrosCiclos   RegistroCicloProduccion[]
+  puntosActividad         PuntoActividad[]
 
   @@map("usuarios")
 }
@@ -328,4 +330,33 @@ model RegistroCicloProduccion {
   @@index([usuarioId])
   @@index([tituloMineroId])
   @@map("registro_ciclos_produccion")
+}
+// =============================================================================
+// MODELO: Punto de Actividad (para app móvil)
+// =============================================================================
+model PuntoActividad {
+  id              String   @id @default(uuid())
+  usuarioId       String
+  tituloMineroId  String
+  
+  // Ubicación GPS
+  latitud         Decimal  @db.Decimal(10, 8)
+  longitud        Decimal  @db.Decimal(11, 8)
+  
+  // Datos de actividad
+  categoria       String   // "extraccion", "acopio", "transporte", "planta"
+  volumenM3       Decimal? @db.Decimal(10, 2)
+  maquinaria      String?
+  descripcion     String?
+  
+  // Timestamps
+  fechaRegistro   DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Relaciones
+  usuario         Usuario       @relation(fields: [usuarioId], references: [id])
+  tituloMinero    TituloMinero  @relation(fields: [tituloMineroId], references: [id])
+  
+  @@map("puntos_actividad")
 }
