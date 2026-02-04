@@ -21,7 +21,9 @@ import {
   DollarSign,
   Layers,
   Zap,
-  Map
+  Map,
+  Users,      // ← Ya lo tienes importado ✅
+  Shield      // ← AGREGAR ESTE NUEVO
 } from 'lucide-react';
 import './Home.css';
 
@@ -112,40 +114,57 @@ const Home = () => {
     navigate('/');
   };
 
+  // ============================================
+  // ACCIONES RÁPIDAS - ACTUALIZADO
+  // ============================================
   const quickActions = [
     {
       icon: <FileText size={32} />,
       title: 'Formatos de Registro de Información',
-      description: 'Crear y gestionar formularios',
+      description: 'Crear y gestionar formularios FRI',
       path: '/formularios',
-      color: '#2563eb',
       gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR'] // Todos pueden acceder
     },
     {
       icon: <BarChart3 size={32} />,
-      title: 'Dashboard',
-      description: 'Ver estadísticas y análisis',
+      title: 'Dashboard Analítico',
+      description: 'Visualizar estadísticas y KPIs en tiempo real',
       path: '/dashboard',
-      color: '#10b981',
-      gradient: 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)',
+      gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+      roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR']
     },
     {
       icon: <Download size={32} />,
       title: 'Exportar Reportes',
-      description: 'Generar PDF y Excel',
+      description: 'Generar reportes en Excel y PDF',
       path: '/reportes',
-      color: '#f59e0b',
-      gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+      gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+      roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR']
     },
     {
-    icon: <Map size={32} />,
-    title: 'Mapa de Actividades',
-    description: 'Visualizar puntos georeferenciados',
-    path: '/mapa',
-    color: '#06b6d4',
-    gradient: 'linear-gradient(135deg, #667eea 0%, #06b6d4 100%)',
+      icon: <Map size={32} />,
+      title: 'Mapa de Actividades Mineras',
+      description: 'Visualizar puntos georeferenciados GPS',
+      path: '/mapa',
+      gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+      roles: ['ADMIN', 'SUPERVISOR', 'OPERADOR']
     },
+    {
+      icon: <Users size={32} />,
+      title: 'Gestión de Usuarios',
+      description: 'Administrar usuarios, roles y permisos',
+      path: '/gestion-usuarios',
+      gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+      roles: ['ADMIN'], // ⭐ SOLO ADMIN
+      badge: 'ADMIN'
+    }
   ];
+
+  // Filtrar acciones según el rol del usuario
+  const accionesFiltradas = quickActions.filter(action => 
+    action.roles.includes(user?.rol)
+  );
 
   const tiposFormularios = [
     { id: 'produccion', nombre: 'Producción', icon: <FileText size={20} />, color: '#3b82f6' },
@@ -302,11 +321,11 @@ const Home = () => {
             </div>
           </section>
 
-          {/* Quick Actions */}
+          {/* Quick Actions - ACTUALIZADO CON FILTRO */}
           <section className="actions-section">
             <h3 className="section-title">🚀 Acciones Rápidas</h3>
             <div className="actions-grid">
-              {quickActions.map((action, index) => (
+              {accionesFiltradas.map((action, index) => (
                 <div
                   key={index}
                   className="action-card"
@@ -315,7 +334,12 @@ const Home = () => {
                 >
                   <div className="action-icon">{action.icon}</div>
                   <div className="action-content">
-                    <h4>{action.title}</h4>
+                    <h4>
+                      {action.title}
+                      {action.badge && (
+                        <span className="action-badge">{action.badge}</span>
+                      )}
+                    </h4>
                     <p>{action.description}</p>
                   </div>
                   <div className="action-arrow">→</div>

@@ -12,6 +12,9 @@ const androidRoutes = require('./routes/androidRoutes');
 const puntosActividadRoutes = require('./routes/puntosActividadRoutes');
 const reportRoutesSimple = require('./routes/reportRoutesSimple');
 
+const gestionUsuarios = require('./routes/gestionUsuarios');
+const titulosMineros = require('./routes/titulosMineros');
+
 // ⚠️ Si usas estos exportadores, asegúrate de requerirlos arriba:
 // const simpleExporter = require('./utils/simpleExporter');
 // const pdfExporter = require('./utils/pdfExporter');
@@ -73,6 +76,8 @@ app.options('*', cors());
 app.use('/api/android', androidRoutes);
 app.use('/api/actividad', puntosActividadRoutes);
 app.use('/api/reports', reportRoutesSimple);
+app.use('/api/gestion-usuarios', gestionUsuarios);
+app.use('/api/titulos-mineros', titulosMineros);
 
 // ===============================
 // RUTAS BÁSICAS
@@ -265,11 +270,7 @@ app.get('/api/auth/perfil', async (req, res) => {
   }
 });
 
-// ===============================
-// AQUÍ DEJAS EL RESTO DE TUS ENDPOINTS FRI
-// (produccion, inventarios, etc.)
-// ===============================
-// ... tu resto del código sigue igual ...
+
 
 // ===============================
 // HANDLER GLOBAL DE ERRORES

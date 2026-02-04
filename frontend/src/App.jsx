@@ -7,7 +7,8 @@ import Home from './pages/Home';
 import Formularios from './pages/Formularios';
 import Dashboard from './pages/Dashboard';
 import Reportes from './pages/Reportes';
-import MapaActividades from './pages/MapaActividades'; // ⚠️ NUEVO
+import MapaActividades from './pages/MapaActividades'; 
+import GestionUsuarios from './pages/GestionUsuarios';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -84,6 +85,14 @@ function App() {
               to={isAuthenticated() ? "/home" : "/"} 
               replace 
             />
+          }
+        />
+        <Route
+          path="/gestion-usuarios"
+          element={
+            <ProtectedRoute>
+              <GestionUsuarios />
+            </ProtectedRoute>
           }
         />
       </Routes>

@@ -129,7 +129,52 @@ export const androidService = {
     }
   },
 
-  // ... otras funciones
+};
+
+// ============================================
+// SERVICIO DE GESTIÓN DE USUARIOS (ADMIN)
+// ============================================
+
+export const gestionUsuariosService = {
+  // Listar todos los usuarios
+  listarUsuarios: () => api.get('/gestion-usuarios'),
+  
+  // Obtener un usuario por ID
+  obtenerUsuario: (id) => api.get(`/gestion-usuarios/${id}`),
+  
+  // Crear nuevo usuario
+  crearUsuario: (datosUsuario) => api.post('/gestion-usuarios', datosUsuario),
+  
+  // Actualizar usuario
+  actualizarUsuario: (id, datosUsuario) => api.put(`/gestion-usuarios/${id}`, datosUsuario),
+  
+  // Eliminar usuario
+  eliminarUsuario: (id) => api.delete(`/gestion-usuarios/${id}`),
+  
+  // Activar/Desactivar usuario
+  toggleEstado: (id) => api.put(`/gestion-usuarios/${id}/toggle-estado`),
+  
+  // Cambiar contraseña
+  cambiarPassword: (id, nuevaPassword) => 
+    api.put(`/gestion-usuarios/${id}/password`, { nuevaPassword }),
+  
+  // Obtener títulos mineros disponibles
+  obtenerTitulosDisponibles: () => api.get('/gestion-usuarios/titulos/disponibles'),
+};
+
+// Agregar al final del archivo, antes de export default
+export const titulosService = {
+  // Listar títulos mineros
+  listarTitulos: () => api.get('/gestion-usuarios/titulos/disponibles'),
+  
+  // Crear título minero
+  crearTitulo: (datos) => api.post('/titulos-mineros', datos),
+  
+  // Actualizar título minero
+  actualizarTitulo: (id, datos) => api.put(`/titulos-mineros/${id}`, datos),
+  
+  // Eliminar título minero
+  eliminarTitulo: (id) => api.delete(`/titulos-mineros/${id}`)
 };
 
 export default api;
